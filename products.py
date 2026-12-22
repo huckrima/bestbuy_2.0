@@ -10,7 +10,7 @@ class Product:
         self.name = name
         self.price = price
         self.quantity = quantity
-        self.active = True
+        self.active = quantity > 0
         self.promotion = None
 
     """
@@ -94,11 +94,14 @@ non stocked products
 class NonStockedProduct(Product):
     def __init__(self, name: str, price: float):
         super().__init__(name, price, quantity=0)
+        self.activate()
 
     def set_quantity(self, quantity: int):
         raise Exception("Non-stocked products do not have a quantity.")
 
     def buy(self, quantity: int) -> float:
+        if not self.is_active():
+            raise ValueError("Product is not active.")
         if quantity <= 0:
             raise Exception("Quantity must be greater than 0.")
         if self.promotion:

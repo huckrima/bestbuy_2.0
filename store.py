@@ -1,4 +1,4 @@
-from products import Product
+from products import Product, NonStockedProduct, LimitedProduct
 
 
 class Store:
@@ -20,10 +20,20 @@ class Store:
     def order(self, shopping_list) -> float:
         if not shopping_list:
             raise ValueError("Shopping basket is empty.")
-        total_price = 0
+        quantities = {}
         for product, quantity in shopping_list:
-            total_price += product.buy(quantity)
-        return total_price
+            if product not in self.products or not product.is_active():
+                raise ValueError("Product is not available in this store.")
+            if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
+                raise ValueError("Quantity must be a positive integer.")
+            quantities[product] = quantities.get(product, 0) + quantity
+        # Validate the entire basket before changing any stock.
+        for product, quantity in quantities.items():
+            if isinstance(product, LimitedProduct) and quantity > product.maximum:
+                raise ValueError(f"Maximum {product.maximum} of '{product.name}' per order.")
+            if not isinstance(product, NonStockedProduct) and quantity > product.quantity:
+                raise ValueError(f"Not enough '{product.name}' in stock.")
+        return round(sum(product.buy(quantity) for product, quantity in quantities.items()), 2)
 
 
 def start(store: Store):
